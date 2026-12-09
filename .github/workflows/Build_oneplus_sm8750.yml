@@ -471,7 +471,31 @@ jobs:
             else
               echo "⚠️ 内核版本非 6.6.118，跳过屏幕闪烁修复补丁"
             fi
-          
+        
+         
+         
+         - name: 🔧 Apply Unicode Zero-Width Fix (零宽字符漏洞修复)
+        run: |
+          echo "正在应用零宽字符修复补丁..."
+          cd kernel_workspace/common
+          PATCH_FILE="${GITHUB_WORKSPACE}/patch/unicode_bypass_fix.patch"
+          if [ ! -f "$PATCH_FILE" ]; then
+            echo "::error::未找到零宽补丁 patch/unicode_bypass_fix.patch"
+            exit 1
+          fi
+          cp "$PATCH_FILE" ./unicode_bypass_fix.patch
+          dos2unix unicode_bypass_fix.patch || true
+          # -F3 容忍少量上下文差异；失败时打印日志但不一定整次失败可按需改
+          if patch -p1 -F 3 --forward < unicode_bypass_fix.patch; then
+            echo "✅ 零宽字符补丁应用成功"
+          else
+            echo "::warning::零宽补丁可能未完全应用，请检查日志"
+            # 若希望打不上就失败，改成：exit 1
+          fi
+          rm -f unicode_bypass_fix.patch 
+      
+      
+      
       - name: "🔧 应用 Droidspaces 补丁"
         if: ${{ env.ENABLE_DROIDSPACES == 'true' }}
         run: |
